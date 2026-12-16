@@ -5,6 +5,7 @@ import Overlay from './components/Overlay'
 import RefundPolicy from './pages/RefundPolicy'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import Terms from './pages/Terms'
+import InfernoCheckout from './pages/InfernoCheckout'
 import './index.css'
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
         <Route path="/refund-policy" element={<RefundPolicy />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/checkout" element={<InfernoCheckout />} />
       </Routes>
       
       <AnimatePresence>
