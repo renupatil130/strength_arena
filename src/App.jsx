@@ -9,7 +9,8 @@ import InfernoCheckout from './pages/InfernoCheckout'
 import './index.css'
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true)
+  const isCheckout = typeof window !== 'undefined' && window.location.pathname === '/checkout'
+  const [showSplash, setShowSplash] = useState(() => !isCheckout)
 
   // Detect iOS devices (iPhone, iPad, iPod)
   const isIOS = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent)
@@ -31,7 +32,7 @@ function App() {
       </Routes>
       
       <AnimatePresence>
-        {showSplash && (
+        {showSplash && !isCheckout && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
