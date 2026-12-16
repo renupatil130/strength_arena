@@ -19,9 +19,14 @@ export default function InfernoCheckout() {
     script.async = true
     document.body.appendChild(script)
     if (!orderId || !token) {
-      setState('error')
-      setMessage('This checkout link is missing or invalid.')
-      return () => script.remove()
+      const timer = window.setTimeout(() => {
+        setState('error')
+        setMessage('This checkout link is missing or invalid.')
+      }, 0)
+      return () => {
+        window.clearTimeout(timer)
+        script.remove()
+      }
     }
     fetch(`${API}/orders/checkout-session?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(token)}`, { cache: 'no-store' })
       .then(async (response) => {
