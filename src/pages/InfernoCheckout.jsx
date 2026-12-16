@@ -92,7 +92,13 @@ export default function InfernoCheckout() {
               document.body.appendChild(link)
               link.click()
             }
-            window.setTimeout(() => window.location.replace(INFERNO), 3000)
+            window.setTimeout(() => {
+              const successUrl = new URL(INFERNO)
+              successUrl.searchParams.set('payment', 'success')
+              successUrl.searchParams.set('ticketNumber', status.ticketNumber)
+              if (downloadUrl) successUrl.searchParams.set('downloadUrl', downloadUrl)
+              window.location.replace(successUrl.toString())
+            }, 3000)
             return
           }
         }
