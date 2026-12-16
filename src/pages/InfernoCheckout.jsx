@@ -67,43 +67,10 @@ export default function InfernoCheckout() {
         } catch {
           // The webhook/status check below remains authoritative.
         }
-        for (let attempt = 0; attempt < 20; attempt += 1) {
-          await new Promise(resolve => window.setTimeout(resolve, 1500))
-          const statusResponse = await fetch(`${API}/orders/status?orderId=${encodeURIComponent(booking.orderId)}`, { cache: 'no-store' })
-          if (!statusResponse.ok) continue
-          const status = await statusResponse.json()
-          if (status.status === 'paid' && status.ticketNumber) {
-            setState('success')
-            setMessage('Payment verified. Downloading your ticket…')
-            const downloadUrl = status.downloadUrl?.startsWith('http')
-              ? status.downloadUrl
-              : `${API}${status.downloadUrl || ''}`
-            if (downloadUrl) {
-              // A hidden cross-origin iframe may fetch the PDF without starting
-              // a browser download. Use a real download navigation instead and
-              // keep a visible fallback for browsers that block scripted downloads.
-              const link = document.createElement('a')
-              link.href = downloadUrl
-              link.download = `new-year-inferno-${status.ticketNumber}.pdf`
-              link.target = '_blank'
-              link.rel = 'noopener'
-              link.textContent = 'Download your ticket PDF'
-              link.className = 'inferno-ticket-download'
-              document.body.appendChild(link)
-              link.click()
-            }
-            window.setTimeout(() => {
-              const successUrl = new URL(INFERNO)
-              successUrl.searchParams.set('payment', 'success')
-              successUrl.searchParams.set('ticketNumber', status.ticketNumber)
-              if (downloadUrl) successUrl.searchParams.set('downloadUrl', downloadUrl)
-              window.location.replace(successUrl.toString())
-            }, 3000)
-            return
-          }
-        }
-        setState('error')
-        setMessage('Payment received, but ticket generation is still processing. Please check your email shortly.')
+        const processingUrl = new URL(INFERNO)
+        processingUrl.searchParams.set('payment', 'processing')
+        processingUrl.searchParams.set('orderId', booking.orderId)
+        window.location.replace(processingUrl.toString())
       },
       modal: { ondismiss: () => { setState('ready'); setMessage('Checkout closed. You can try again.') } },
     })
