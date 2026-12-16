@@ -58,19 +58,19 @@ export default function InfernoCheckout() {
       description: `${booking.quantity} × ${booking.ticketName}`,
       theme: { color: '#d4a55b' },
       handler: async (payment) => {
-        setMessage('Verifying payment and preparing your pass…')
-        try {
-          await fetch(`${API}/orders/verify`, {
-            method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(payment),
-          })
-        } catch {
-          // The webhook/status check below remains authoritative.
-        }
+        setMessage('Returning to New Year Inferno…')
+        // Keep verification running on the API while returning immediately.
+        // Inferno polls the authoritative order status and shows the wait there.
+        fetch(`${API}/orders/verify`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payment),
+          keepalive: true,
+        }).catch(() => undefined)
         const processingUrl = new URL(INFERNO)
         processingUrl.searchParams.set('payment', 'processing')
         processingUrl.searchParams.set('orderId', booking.orderId)
-        window.location.replace(processingUrl.toString())
+        window.setTimeout(() => window.location.replace(processingUrl.toString()), 150)
       },
       modal: { ondismiss: () => { setState('ready'); setMessage('Checkout closed. You can try again.') } },
     })
