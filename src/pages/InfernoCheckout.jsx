@@ -59,14 +59,28 @@ export default function InfernoCheckout() {
       theme: { color: '#ff3278' },
       handler: async (payment) => {
         setMessage('Verifying payment and preparing your pass…')
-        const response = await fetch(`${API}/orders/verify`, {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payment),
-        })
-        if (!response.ok) { setState('error'); setMessage('Payment needs verification. Please contact support.') ; return }
-        setState('success')
-        setMessage('Payment verified. Your ticket is being prepared and will be emailed shortly.')
-        window.setTimeout(() => window.location.assign(INFERNO), 1200)
+        try {
+          await fetch(`${API}/orders/verify`, {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payment),
+          })
+        } catch {
+          // The webhook/status check below remains authoritative.
+        }
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+          await new Promise(resolve => window.setTimeout(resolve, 1500))
+          const statusResponse = await fetch(`${API}/orders/status?orderId=${encodeURIComponent(booking.orderId)}`, { cache: 'no-store' })
+          if (!statusResponse.ok) continue
+          const status = await statusResponse.json()
+          if (status.status === 'paid' && status.ticketNumber) {
+            setState('success')
+            setMessage('Payment verified. Your ticket is ready. Redirecting…')
+            window.setTimeout(() => window.location.replace(INFERNO), 500)
+            return
+          }
+        }
+        setState('error')
+        setMessage('Payment received, but ticket generation is still processing. Please check your email shortly.')
       },
       modal: { ondismiss: () => { setState('ready'); setMessage('Checkout closed. You can try again.') } },
     })
