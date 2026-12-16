@@ -79,13 +79,20 @@ export default function InfernoCheckout() {
               ? status.downloadUrl
               : `${API}${status.downloadUrl || ''}`
             if (downloadUrl) {
-              const frame = document.createElement('iframe')
-              frame.hidden = true
-              frame.src = downloadUrl
-              document.body.appendChild(frame)
-              window.setTimeout(() => frame.remove(), 10000)
+              // A hidden cross-origin iframe may fetch the PDF without starting
+              // a browser download. Use a real download navigation instead and
+              // keep a visible fallback for browsers that block scripted downloads.
+              const link = document.createElement('a')
+              link.href = downloadUrl
+              link.download = `new-year-inferno-${status.ticketNumber}.pdf`
+              link.target = '_blank'
+              link.rel = 'noopener'
+              link.textContent = 'Download your ticket PDF'
+              link.className = 'inferno-ticket-download'
+              document.body.appendChild(link)
+              link.click()
             }
-            window.setTimeout(() => window.location.replace(INFERNO), 800)
+            window.setTimeout(() => window.location.replace(INFERNO), 3000)
             return
           }
         }
