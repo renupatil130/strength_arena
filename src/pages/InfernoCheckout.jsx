@@ -70,6 +70,7 @@ export default function InfernoCheckout() {
         const processingUrl = new URL(INFERNO)
         processingUrl.searchParams.set('payment', 'processing')
         processingUrl.searchParams.set('orderId', booking.orderId)
+        processingUrl.searchParams.set('email', booking.email)
         window.setTimeout(() => window.location.replace(processingUrl.toString()), 150)
       },
       modal: { ondismiss: () => { setState('ready'); setMessage('Checkout closed. You can try again.') } },
