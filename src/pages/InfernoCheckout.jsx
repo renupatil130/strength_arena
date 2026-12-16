@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react'
 
 const API = 'https://newyearinferno.in/api'
-const INFERNO = 'https://newyearinferno.in/tickets.html'
+const INFERNO = 'https://newyearinferno.in/'
 
 export default function InfernoCheckout() {
   const [booking, setBooking] = useState(null)
