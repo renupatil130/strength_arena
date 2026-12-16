@@ -66,6 +66,7 @@ export default function InfernoCheckout() {
         if (!response.ok) { setState('error'); setMessage('Payment needs verification. Please contact support.') ; return }
         setState('success')
         setMessage('Payment verified. Your ticket is being prepared and will be emailed shortly.')
+        window.setTimeout(() => window.location.assign(INFERNO), 1200)
       },
       modal: { ondismiss: () => { setState('ready'); setMessage('Checkout closed. You can try again.') } },
     })
