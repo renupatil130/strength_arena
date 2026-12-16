@@ -7,6 +7,7 @@ const INFERNO = 'https://newyearinferno.in/tickets.html'
 
 export default function InfernoCheckout() {
   const [booking, setBooking] = useState(null)
+  const [scriptReady, setScriptReady] = useState(false)
   const [state, setState] = useState('loading')
   const [message, setMessage] = useState('Preparing your secure checkout…')
   const params = new URLSearchParams(window.location.search)
@@ -17,6 +18,7 @@ export default function InfernoCheckout() {
     const script = document.createElement('script')
     script.src = 'https://checkout.razorpay.com/v1/checkout.js'
     script.async = true
+    script.onload = () => setScriptReady(true)
     document.body.appendChild(script)
     if (!orderId || !token) {
       const timer = window.setTimeout(() => {
@@ -71,21 +73,20 @@ export default function InfernoCheckout() {
     checkout.open()
   }
 
+  useEffect(() => {
+    if (booking && scriptReady && state === 'ready') pay()
+  }, [booking, scriptReady, state])
+
   return <main className="inferno-checkout-page">
     <div className="inferno-checkout-orb" />
     <motion.div className="inferno-checkout-card" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7 }}>
       <div className="inferno-checkout-kicker"><Sparkles size={16} /> NEW YEAR INFERNO · SECURE CHECKOUT</div>
       <h1>One night.<br /><span>All in.</span></h1>
-      <p className="inferno-checkout-copy">You are paying for your New Year Inferno event ticket through the authorized Razorpay checkout.</p>
-      {booking && <section className="inferno-order-summary">
-        <div><span>{booking.eventTitle}</span><strong>{booking.ticketName}</strong></div>
-        <div><span>{booking.quantity} ticket{booking.quantity > 1 ? 's' : ''}</span><strong>₹{(booking.amount / 100).toLocaleString('en-IN')}</strong></div>
-        <small>{booking.eventDate} · {booking.venue}</small>
-      </section>}
+      <p className="inferno-checkout-copy">Opening the secure Razorpay payment page…</p>
       <div className={`inferno-checkout-status ${state === 'error' ? 'is-error' : state === 'success' ? 'is-success' : ''}`}>
         {state === 'success' ? <CheckCircle2 size={18} /> : <ShieldCheck size={18} />}{message}
       </div>
-      {state === 'ready' && <button className="inferno-pay-button" onClick={pay}>Pay securely <span>→</span></button>}
+      {state === 'error' && <button className="inferno-pay-button" onClick={() => window.location.reload()}>Try again <span>→</span></button>}
       {state === 'success' && <a className="inferno-pay-button" href={INFERNO}>Return to New Year Inferno <span>→</span></a>}
       <a className="inferno-back-link" href={INFERNO}><ArrowLeft size={15} /> Return to ticket page</a>
       <p className="inferno-payment-note">Razorpay securely processes your payment. We never see or store your card or UPI credentials.</p>
