@@ -74,8 +74,12 @@ export default function InfernoCheckout() {
           const status = await statusResponse.json()
           if (status.status === 'paid' && status.ticketNumber) {
             setState('success')
-            setMessage('Payment verified. Your ticket is ready. Redirecting…')
-            window.setTimeout(() => window.location.replace(INFERNO), 500)
+            setMessage('Payment verified. Downloading your ticket…')
+            const downloadUrl = status.downloadUrl?.startsWith('http')
+              ? status.downloadUrl
+              : `${API}${status.downloadUrl || ''}`
+            if (downloadUrl) window.open(downloadUrl, '_blank', 'noopener,noreferrer')
+            window.setTimeout(() => window.location.replace(INFERNO), 800)
             return
           }
         }
