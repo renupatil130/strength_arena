@@ -56,7 +56,7 @@ export default function InfernoCheckout() {
       order_id: booking.orderId,
       name: 'New Year Inferno',
       description: `${booking.quantity} × ${booking.ticketName}`,
-      theme: { color: '#ff3278' },
+      theme: { color: '#d4a55b' },
       handler: async (payment) => {
         setMessage('Verifying payment and preparing your pass…')
         try {
@@ -78,7 +78,13 @@ export default function InfernoCheckout() {
             const downloadUrl = status.downloadUrl?.startsWith('http')
               ? status.downloadUrl
               : `${API}${status.downloadUrl || ''}`
-            if (downloadUrl) window.open(downloadUrl, '_blank', 'noopener,noreferrer')
+            if (downloadUrl) {
+              const frame = document.createElement('iframe')
+              frame.hidden = true
+              frame.src = downloadUrl
+              document.body.appendChild(frame)
+              window.setTimeout(() => frame.remove(), 10000)
+            }
             window.setTimeout(() => window.location.replace(INFERNO), 800)
             return
           }
