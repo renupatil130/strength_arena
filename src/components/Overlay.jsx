@@ -1,13 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
+import Memberships from './Memberships'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, CheckCircle2, Phone, Mail, MapPin, MessageCircle, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowRight, Phone, Mail, MapPin, MessageCircle, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const galleryImages = Array.from({ length: 14 }, (_, i) => `/facility/facility-${i + 1}.jpg`)
-
-// Dummy video URLs (using a sleek Pexels/Pixabay fitness loop or placeholder)
-const dummyVideo = "https://cdn.pixabay.com/video/2016/09/21/5460-184089938_tiny.mp4"
-const trainers = Array(10).fill(dummyVideo)
 
 const coachPhotos = Array.from({ length: 11 }, (_, i) => `/coaches/coach-${i + 1}.jpg`)
 
@@ -30,17 +27,34 @@ export default function Overlay() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(null)
 
+  const lightboxRef = useRef(null)
+  const lightboxOpen = lightboxIndex !== null
+
   useEffect(() => {
-    if (lightboxIndex === null) return
-    const onKey = (e) => {
-      if (e.key === 'Escape') setLightboxIndex(null)
-      if (e.key === 'ArrowRight') setLightboxIndex((i) => (i + 1) % coachPhotos.length)
-      if (e.key === 'ArrowLeft') setLightboxIndex((i) => (i - 1 + coachPhotos.length) % coachPhotos.length)
+    if (!lightboxOpen) return
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const buttons = lightboxRef.current.querySelectorAll('button')
+    buttons[0].focus()
+    const onKey = (event) => {
+      if (event.key === 'Escape') setLightboxIndex(null)
+      if (event.key === 'ArrowRight') setLightboxIndex((i) => (i + 1) % coachPhotos.length)
+      if (event.key === 'ArrowLeft') setLightboxIndex((i) => (i - 1 + coachPhotos.length) % coachPhotos.length)
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        const index = Array.from(buttons).indexOf(document.activeElement)
+        buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
+      }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [lightboxIndex])
-  const [backgroundVideoSrc, setBackgroundVideoSrc] = useState('/background.mp4')
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+      previousFocus?.focus()
+    }
+  }, [lightboxOpen])
+  const backgroundVideoSrc = '/background-optimized.mp4'
   const videoRef = useRef(null)
 
   useEffect(() => {
@@ -52,7 +66,6 @@ export default function Overlay() {
 
   const { scrollYProgress } = useScroll()
   const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '50%'])
-  const headerY = useTransform(scrollYProgress, [0, 0.1], ['0%', '-100%']) // Hide header on scroll down if wanted, but let's just do an entrance
 
   return (
     <div className="overlay-container">
@@ -76,14 +89,18 @@ export default function Overlay() {
         </nav>
 
         <button 
-          className="mobile-menu-btn" 
+          className="mobile-menu-btn"
+          aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         >
           {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
         </button>
 
         {isMobileMenuOpen && (
-          <motion.div 
+          <motion.div
+            id="mobile-navigation"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             style={{
@@ -119,7 +136,7 @@ export default function Overlay() {
             loop 
             muted 
             playsInline 
-            preload="auto"
+            preload="metadata"
             style={{ 
               width: '100%', 
               height: '100%', 
@@ -182,15 +199,6 @@ export default function Overlay() {
               <span>EXPLORE PLANS</span> <ArrowRight size={20} color="#171A26" />
             </motion.a>
 
-            <motion.a 
-              href="#"
-              className="btn-primary"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              style={{ boxShadow: '0 10px 30px rgba(255, 50, 120, 0.4)' }}
-            >
-              <span>PAY FEE AND JOIN US</span>
-            </motion.a>
           </div>
           </motion.div>
         </motion.div>
@@ -239,7 +247,7 @@ export default function Overlay() {
               style={{ flex: '1 1 300px', borderRadius: '16px', overflow: 'hidden', border: '2px solid #FF3278', boxShadow: '0 10px 30px rgba(255, 50, 120, 0.3)' }}
               whileHover={{ scale: 1.02 }}
             >
-              <img src="/ceo.jpeg" alt="Surya K Ballari" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover', maxHeight: '550px' }} />
+              <img src="/ceo.webp" loading="lazy" decoding="async" alt="Surya K Ballari" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover', maxHeight: '550px' }} />
             </motion.div>
             <div style={{ flex: '2 1 400px' }}>
               <h3 style={{ fontSize: '3rem', color: '#ffffff', marginBottom: '0.2rem', fontFamily: 'Bebas Neue', letterSpacing: '1px' }}>SURYA K BALLARI</h3>
@@ -277,7 +285,7 @@ export default function Overlay() {
 
           <div className="coach-grid">
             {coachPhotos.map((src, index) => (
-              <motion.div
+              <motion.button type="button"
                 key={src}
                 className="coach-item"
                 initial={{ opacity: 0, y: 30 }}
@@ -288,7 +296,7 @@ export default function Overlay() {
                 onClick={() => setLightboxIndex(index)}
               >
                 <img src={src} alt={`Strength Arena coach ${index + 1}`} loading="lazy" />
-              </motion.div>
+              </motion.button>
             ))}
           </div>
 
@@ -297,7 +305,7 @@ export default function Overlay() {
           </h2>
           <div className="coach-grid caretaker-grid">
             {['/manager/manager-1.jpg'].map((src) => (
-              <motion.div
+              <motion.button type="button"
                 key={src}
                 className="coach-item"
                 initial={{ opacity: 0, y: 30 }}
@@ -308,7 +316,7 @@ export default function Overlay() {
                 onClick={() => window.open(src, '_blank')}
               >
                 <img src={src} alt="Strength Arena manager" loading="lazy" />
-              </motion.div>
+              </motion.button>
             ))}
           </div>
 
@@ -317,7 +325,7 @@ export default function Overlay() {
           </h2>
           <div className="coach-grid caretaker-grid">
             {['/reception/receptionist-1.jpg'].map((src, index) => (
-              <motion.div
+              <motion.button type="button"
                 key={src}
                 className="coach-item"
                 initial={{ opacity: 0, y: 30 }}
@@ -328,7 +336,7 @@ export default function Overlay() {
                 onClick={() => window.open(src, '_blank')}
               >
                 <img src={src} alt={`Strength Arena receptionist ${index + 1}`} loading="lazy" />
-              </motion.div>
+              </motion.button>
             ))}
           </div>
 
@@ -337,7 +345,7 @@ export default function Overlay() {
           </h2>
           <div className="coach-grid caretaker-four">
             {[1, 2, 3, 4].map((n) => `/caretakers/caretaker-${n}.jpg`).map((src, index) => (
-              <motion.div
+              <motion.button type="button"
                 key={src}
                 className="coach-item"
                 initial={{ opacity: 0, y: 30 }}
@@ -348,7 +356,7 @@ export default function Overlay() {
                 onClick={() => window.open(src, '_blank')}
               >
                 <img src={src} alt={`Strength Arena care taker ${index + 1}`} loading="lazy" />
-              </motion.div>
+              </motion.button>
             ))}
           </div>
 
@@ -357,7 +365,7 @@ export default function Overlay() {
           </h2>
           <div className="coach-grid caretaker-grid cropped-grid">
             {['/security/security-1.jpg'].map((src) => (
-              <motion.div
+              <motion.button type="button"
                 key={src}
                 className="coach-item"
                 initial={{ opacity: 0, y: 30 }}
@@ -368,7 +376,7 @@ export default function Overlay() {
                 onClick={() => window.open(src, '_blank')}
               >
                 <img src={src} alt="Strength Arena security guard" loading="lazy" />
-              </motion.div>
+              </motion.button>
             ))}
           </div>
         </motion.div>
@@ -376,6 +384,10 @@ export default function Overlay() {
         {lightboxIndex !== null && (
           <motion.div
             className="lightbox"
+            ref={lightboxRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Coach photo gallery"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             onClick={() => setLightboxIndex(null)}
@@ -401,192 +413,7 @@ export default function Overlay() {
         )}
       </section>
 
-      {/* Memberships & Group Classes Section */}
-      <section id="memberships" className="section" style={{ paddingBottom: '4rem', paddingTop: '4rem' }}>
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-          variants={{
-            hidden: { opacity: 0 },
-            visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-          }}
-        >
-          <motion.h2 
-            className="section-title"
-            variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0 } }}
-            style={{ marginBottom: '1rem' }}
-          >
-            MEMBERSHIP <span>PACKAGES</span>
-          </motion.h2>
-
-          {/* Short Term Memberships */}
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '3rem' }}>
-            {[{m: '01-MONTH', p: '2999'}, {m: '03-MONTH', p: '7999'}, {m: '06-MONTH', p: '12999'}].map((plan, i) => (
-              <motion.div 
-                key={i}
-                className="glass-card"
-                style={{ padding: '1.5rem', flex: '1 1 300px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255, 219, 23, 0.5)' }}
-                whileHover={{ y: -5, boxShadow: '0 5px 15px rgba(255, 219, 23, 0.2)' }}
-                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
-              >
-                <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{plan.m} MEMBERSHIP</span>
-                <span style={{ color: '#FFDB17', fontSize: '1.5rem', fontWeight: 'bold' }}>₹ {plan.p}/-</span>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* 1-Year Memberships */}
-          <div className="grid-3" style={{ marginBottom: '5rem' }}>
-            {/* 1-Year Basic */}
-            <motion.div 
-              className="glass-card" 
-              style={{ padding: '2rem', display: 'flex', flexDirection: 'column' }}
-              variants={{ hidden: { opacity: 0, y: 50 }, visible: { opacity: 1, y: 0 } }}
-              whileHover={{ y: -10, borderColor: '#FFDB17', boxShadow: '0 10px 30px rgba(255, 219, 23, 0.2)' }}
-            >
-              <h3 style={{ fontSize: '2rem', fontFamily: 'Bebas Neue', color: '#FFDB17', marginBottom: '1rem' }}>1-YEAR BASIC MEMBERSHIP</h3>
-              <ul style={{ listStyle: 'none', padding: 0, marginBottom: '2rem', fontSize: '1rem', flex: 1, color: '#e5e7eb' }}>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Full floor access, excluding therapy room</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Access to scheduled group classes as planed from the management</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> General locker use</li>
-              </ul>
-              <p style={{ color: '#FF3278', fontSize: '2rem', fontWeight: 'bold', marginTop: 'auto' }}>₹ 16,899/-</p>
-            </motion.div>
-
-            {/* 1-Year Premium */}
-            <motion.div 
-              className="glass-card" 
-              style={{ padding: '2rem', display: 'flex', flexDirection: 'column', border: '1px solid #FFDB17' }}
-              variants={{ hidden: { opacity: 0, y: 50 }, visible: { opacity: 1, y: 0 } }}
-              whileHover={{ y: -10, boxShadow: '0 10px 30px rgba(255, 219, 23, 0.4)' }}
-            >
-              <h3 style={{ fontSize: '2rem', fontFamily: 'Bebas Neue', color: '#FFDB17', marginBottom: '1rem' }}>1-YEAR PREMIUM MEMBERSHIP</h3>
-              <ul style={{ listStyle: 'none', padding: 0, marginBottom: '2rem', fontSize: '1rem', flex: 1, color: '#e5e7eb' }}>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Complete access to the entire floor</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Access to the therapy room for one session per month</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Personal locker with customizable number and name engraving</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Access to scheduled group classes as planed from the management</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Complimentary Wi-Fi access</li>
-              </ul>
-              <p style={{ color: '#FF3278', fontSize: '2rem', fontWeight: 'bold', marginTop: 'auto' }}>₹ 22,899/-</p>
-            </motion.div>
-
-            {/* 1-Year Elite */}
-            <motion.div 
-              className="glass-card" 
-              style={{ padding: '2rem', display: 'flex', flexDirection: 'column' }}
-              variants={{ hidden: { opacity: 0, y: 50 }, visible: { opacity: 1, y: 0 } }}
-              whileHover={{ y: -10, borderColor: '#FFDB17', boxShadow: '0 10px 30px rgba(255, 219, 23, 0.2)' }}
-            >
-              <h3 style={{ fontSize: '2rem', fontFamily: 'Bebas Neue', color: '#FFDB17', marginBottom: '1rem' }}>1-YEAR ELITE MEMBERSHIP</h3>
-              <ul style={{ listStyle: 'none', padding: 0, marginBottom: '2rem', fontSize: '1rem', flex: 1, color: '#e5e7eb' }}>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Exclusive access to the entire floor</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Access to the therapy room for one session per month</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Personal locker with customizable number and name engraving</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Access to scheduled group classes as planed from the management</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Customized diet meals as requested by the client (50 meals per membership)</li>
-                <li style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}><CheckCircle2 size={18} color="#FFDB17" style={{ flexShrink: 0, marginTop: '4px' }} /> Complimentary Wi-Fi access</li>
-              </ul>
-              <p style={{ color: '#FF3278', fontSize: '2rem', fontWeight: 'bold', marginTop: 'auto' }}>₹ 28,899/-</p>
-            </motion.div>
-          </div>
-
-          {/* Group Classes Section */}
-          <motion.h2 
-            className="section-title"
-            variants={{ hidden: { opacity: 0, y: -20 }, visible: { opacity: 1, y: 0 } }}
-            style={{ marginBottom: '1.5rem', marginTop: '2rem' }}
-          >
-            GROUP CLASS <span>PACKAGES</span>
-          </motion.h2>
-
-          <div className="grid-3">
-            
-            {/* Bouldering */}
-            <motion.div className="glass-card" variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '1.8rem', color: '#FFDB17', marginBottom: '0.2rem' }}>INDOOR BOULDERING WALL</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '1rem', fontSize: '0.9rem' }}>3 TO 19 YEARS</p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}><strong style={{color:'#FF3278'}}>BATCH-1:</strong> 06AM TO 07AM<br/><strong style={{color:'#FF3278'}}>BATCH-2:</strong> 07PM TO 08PM</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                <span>01-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹1999/-</span>
-                <span>03-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹4999/-</span>
-                <span>06-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹9999/-</span>
-              </div>
-            </motion.div>
-
-            {/* Yoga */}
-            <motion.div className="glass-card" variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '1.8rem', color: '#FFDB17', marginBottom: '0.2rem' }}>YOGA CLASSES</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '1rem', fontSize: '0.9rem' }}>3 TO 18 YEARS</p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}><strong style={{color:'#FF3278'}}>BATCH-1:</strong> 05AM TO 06AM<br/><strong style={{color:'#FF3278'}}>BATCH-2:</strong> 05PM TO 06PM</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                <span>01-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹1499/-</span>
-                <span>03-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹3999/-</span>
-                <span>06-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹7499/-</span>
-              </div>
-            </motion.div>
-
-            {/* Karate */}
-            <motion.div className="glass-card" variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '1.8rem', color: '#FFDB17', marginBottom: '0.2rem' }}>KARATE CLASSES</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '1rem', fontSize: '0.9rem' }}>3 TO 18 YEARS</p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}><strong style={{color:'#FF3278'}}>BATCH-1:</strong> 06AM TO 07AM<br/><strong style={{color:'#FF3278'}}>BATCH-2:</strong> 05PM TO 06PM</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                <span>01-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹1999/-</span>
-                <span>03-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹4999/-</span>
-                <span>06-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹9999/-</span>
-              </div>
-            </motion.div>
-
-            {/* Gymnastics */}
-            <motion.div className="glass-card" variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '1.8rem', color: '#FFDB17', marginBottom: '0.2rem' }}>GYMNASTIC CLASSES</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '1rem', fontSize: '0.9rem' }}>3 TO 18 YEARS</p>
-              <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}><strong style={{color:'#FF3278'}}>BATCH-1:</strong> 07AM TO 08AM<br/><strong style={{color:'#FF3278'}}>BATCH-2:</strong> 06PM TO 07PM</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                <span>01-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹1999/-</span>
-                <span>03-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹4999/-</span>
-                <span>06-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹9999/-</span>
-              </div>
-            </motion.div>
-
-            {/* Dance */}
-            <motion.div className="glass-card" variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '1.8rem', color: '#FFDB17', marginBottom: '0.2rem' }}>DANCE CLASSES</h3>
-              <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: '0.8rem' }}>
-                <div>
-                  <p style={{ color: '#9ca3af', marginBottom: '0.5rem' }}>FITNESS</p>
-                  <p><strong style={{color:'#FF3278'}}>B1:</strong> 06-07AM (L)</p>
-                  <p><strong style={{color:'#FF3278'}}>B2:</strong> 07-08AM (G)</p>
-                  <p><strong style={{color:'#FF3278'}}>B3:</strong> 10:30-11:30AM (L)</p>
-                  <p><strong style={{color:'#FF3278'}}>B4:</strong> 06-07PM (L)</p>
-                </div>
-                <div>
-                  <p style={{ color: '#9ca3af', marginBottom: '0.5rem' }}>REGULAR</p>
-                  <p><strong style={{color:'#FF3278'}}>B1:</strong> 05-06PM (C)</p>
-                  <p><strong style={{color:'#FF3278'}}>B2:</strong> 06-07PM</p>
-                  <p><strong style={{color:'#FF3278'}}>B3:</strong> 07-08PM</p>
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 'bold' }}>
-                <span>01-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹1499/-</span>
-                <span>03-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹3999/-</span>
-                <span>06-MONTH CLASSES</span> <span style={{ color: '#FF3278' }}>₹7499/-</span>
-              </div>
-            </motion.div>
-
-            {/* Combo */}
-            <motion.div className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', border: '1px solid #FF3278' }} variants={{ hidden: { opacity: 0, y: 30 }, visible: { opacity: 1, y: 0 } }}>
-              <h3 style={{ fontSize: '2rem', color: '#FFDB17', marginBottom: '0.5rem' }}>KARATE + GYMNASTICS</h3>
-              <p style={{ color: '#9ca3af', marginBottom: '1rem', fontSize: '1rem' }}>3 TO 18 YEARS</p>
-              <p style={{ fontSize: '2.5rem', fontWeight: 'bold', color: '#FF3278' }}>₹2999 <span style={{fontSize:'1rem'}}>/MONTH</span></p>
-            </motion.div>
-
-          </div>
-        </motion.div>
-      </section>
-
+      <Memberships />
 
       {/* Facility Section */}
       <section id="facility" className="section" style={{ paddingBottom: '4rem' }}>
@@ -606,7 +433,7 @@ export default function Overlay() {
                 className="gallery-item"
                 whileHover={{ scale: 1.05 }}
               >
-                <img src={src} alt={`Facility ${index + 1}`} />
+                <img src={src} alt={`Facility ${index + 1}`} loading="lazy" decoding="async" />
               </motion.div>
             ))}
           </div>

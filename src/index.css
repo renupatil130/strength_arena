@@ -513,3 +513,12 @@ h1, h2, h3, h4, h5, h6 {
   .event-grid { grid-template-columns: 1fr; justify-items: center; }
   .event-item { width: 100%; max-width: 340px; }
 }
+
+/* Native gallery buttons retain the existing card appearance. */
+button.coach-item { padding: 0; background: transparent; width: 100%; }
+:focus-visible { outline: 3px solid var(--accent-yellow); outline-offset: 4px; }
+
+@media (max-width: 768px) {
+  .header .logo { font-size: clamp(1rem, 4.5vw, 1.4rem); letter-spacing: 1px; }
+  .mobile-menu-btn { flex-shrink: 0; }
+}
