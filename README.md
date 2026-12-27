@@ -21,4 +21,5 @@ Vercel rewrites in `vercel.json` support direct access to client-side routes.
 Homepage sections live in `src/components`; membership content is in
 `Memberships.jsx`. Public assets are served from `public`.
 
-The homepage uses the silent, optimized gym video behind the hero, with a static photo for reduced motion, data saving and video errors. The interactive 3D barbell loads separately on larger screens. The founder photo is served as WebP. The footer credits Vebgenix as digital partner.
+The homepage serves `background-optimized.mp4` (silent, 960px wide, 24 fps)
+while retaining the original source video. The founder photo is served as WebP.
