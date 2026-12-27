@@ -1,563 +1,95 @@
-import { useRef, useEffect, useState } from 'react'
-import Memberships from './Memberships'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Phone, Mail, MapPin, MessageCircle, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { motion, useScroll, useSpring } from 'framer-motion'
+import { ArrowUpRight, ArrowLeft, ArrowRight, Menu, X, Phone, MapPin, MessageCircle, ChevronLeft, ChevronRight } from 'lucide-react'
+import Hero from './Hero'
+import Memberships from './Memberships'
 
-const galleryImages = Array.from({ length: 14 }, (_, i) => `/facility/facility-${i + 1}.jpg`)
-
-const coachPhotos = Array.from({ length: 11 }, (_, i) => `/coaches/coach-${i + 1}.jpg`)
-
-// Instagram posts/reels from events organized by Strength Arena (shown in this order).
-// ratio = width / height of the post's media, so each card frames only the video/photo.
-const eventPosts = [
-  { post: 'reel/DbP8l4zO08S', ratio: 16 / 9 },
-  { post: 'reel/DXkC5OVkiNa', ratio: 340 / 179 },
-  { post: 'reel/DWjfYOVFJRy', ratio: 16 / 9 },
-  { post: 'p/DTE19oBkkHI', ratio: 1 },
-  { post: 'reel/DdywFvEz1zN', ratio: 4 / 5 },
-  { post: 'reel/DeuZBvGz7QF', ratio: 4 / 5 },
-  { post: 'reel/DYCcKbVOsDu', ratio: 4 / 5 },
-  { post: 'reel/DX2GxtvTFru', ratio: 4 / 5 },
-  { post: 'p/DSEt-2_Eho1', ratio: 1 },
-  { post: 'reel/DR9oIrik7Dv', ratio: 16 / 9 },
+const links = [['about','The arena'], ['memberships','Memberships'], ['facility','Facilities'], ['trainers','Our team']]
+const coaches = Array.from({ length: 11 }, (_, i) => ({ src: `/coaches/coach-${i + 1}.jpg`, alt: `Strength Arena coach ${i + 1}` }))
+const facilities = Array.from({ length: 14 }, (_, i) => ({ src: `/facility/facility-${i + 1}.jpg`, alt: `Inside Strength Arena — facility ${i + 1}` }))
+const support = [{src:'/manager/manager-1.jpg',alt:'Arena manager'}, {src:'/reception/receptionist-1.jpg',alt:'Receptionist'}, ...[1,2,3,4].map(i => ({src:`/caretakers/caretaker-${i}.jpg`,alt:`Care team member ${i}`})), {src:'/security/security-1.jpg',alt:'Security team'}]
+const events = ['reel/DbP8l4zO08S','reel/DXkC5OVkiNa','reel/DWjfYOVFJRy','p/DTE19oBkkHI','reel/DdywFvEz1zN','reel/DeuZBvGz7QF','reel/DYCcKbVOsDu','reel/DX2GxtvTFru','p/DSEt-2_Eho1','reel/DR9oIrik7Dv']
+const faqs = [
+  ['How do I choose a membership?', 'Compare the monthly, quarterly, half-yearly and annual options below. Use any plan’s enquiry link to ask our team about access, availability and the next steps.'],
+  ['Can I visit before joining?', 'Contact our team on WhatsApp or call +91 888-444-4652 to arrange a visit and confirm a convenient time.'],
+  ['Which group classes are available?', 'Explore the class packages in our memberships section, including yoga, Zumba, karate, gymnastics and dance. Please confirm the current schedule and availability with the team.'],
+  ['Where is Strength Arena?', 'We are in Davangere, Karnataka. Use Get directions in the contact section for our map location.'],
 ]
 
-export default function Overlay() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [lightboxIndex, setLightboxIndex] = useState(null)
-
-  const lightboxRef = useRef(null)
-  const lightboxOpen = lightboxIndex !== null
-
+function PhotoDialog({ gallery, close }) {
+  const [index, setIndex] = useState(gallery.index)
+  const dialog = useRef(null)
   useEffect(() => {
-    if (!lightboxOpen) return
-    const previousFocus = document.activeElement
-    const previousOverflow = document.body.style.overflow
+    const previous = document.activeElement
+    const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const buttons = lightboxRef.current.querySelectorAll('button')
-    buttons[0].focus()
-    const onKey = (event) => {
-      if (event.key === 'Escape') setLightboxIndex(null)
-      if (event.key === 'ArrowRight') setLightboxIndex((i) => (i + 1) % coachPhotos.length)
-      if (event.key === 'ArrowLeft') setLightboxIndex((i) => (i - 1 + coachPhotos.length) % coachPhotos.length)
-      if (event.key === 'Tab') {
-        event.preventDefault()
-        const index = Array.from(buttons).indexOf(document.activeElement)
-        buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
+    dialog.current.querySelector('button').focus()
+    const onKey = e => {
+      if (e.key === 'Escape') close()
+      if (e.key === 'ArrowRight') setIndex(i => (i + 1) % gallery.items.length)
+      if (e.key === 'ArrowLeft') setIndex(i => (i - 1 + gallery.items.length) % gallery.items.length)
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        const buttons = [...dialog.current.querySelectorAll('button')]
+        const current = buttons.indexOf(document.activeElement)
+        buttons[(current + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
-      previousFocus?.focus()
-    }
-  }, [lightboxOpen])
-  const backgroundVideoSrc = '/background-optimized.mp4'
-  const videoRef = useRef(null)
+    return () => { document.body.style.overflow = overflow; window.removeEventListener('keydown', onKey); previous?.focus() }
+  }, [close, gallery.items.length])
+  return <div className="photo-dialog" ref={dialog} role="dialog" aria-modal="true" aria-label="Arena photo gallery" onClick={close}>
+    <button className="photo-close icon-button" aria-label="Close gallery" onClick={close}><X /></button>
+    <button className="photo-prev icon-button" aria-label="Previous photo" onClick={e => { e.stopPropagation(); setIndex((index-1+gallery.items.length)%gallery.items.length) }}><ChevronLeft /></button>
+    <img src={gallery.items[index].src} alt={gallery.items[index].alt} onClick={e=>e.stopPropagation()} />
+    <button className="photo-next icon-button" aria-label="Next photo" onClick={e=>{e.stopPropagation();setIndex((index+1)%gallery.items.length)}}><ChevronRight /></button>
+    <p aria-live="polite">{index+1} / {gallery.items.length} — {gallery.items[index].alt}</p>
+  </div>
+}
 
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-
-    video.playbackRate = 0.6 // Adjust background video speed to a balanced sweet spot
-  }, [backgroundVideoSrc])
-
+export default function Overlay() {
+  const [menu, setMenu] = useState(false)
+  const [gallery, setGallery] = useState(null)
+  const [showEvents, setShowEvents] = useState(false)
+  const menuButton = useRef(null)
+  const strip = useRef(null)
   const { scrollYProgress } = useScroll()
-  const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '50%'])
-
-  return (
-    <div className="overlay-container">
-      <motion.header 
-        className="header"
-        initial={{ y: -100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, type: "spring", bounce: 0.4 }}
-      >
-        <a href="#home" className="logo" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <img src="/logo.jpeg" alt="Strength Arena" style={{ height: '40px', borderRadius: '50%' }} />
-          STRENGTH<span>ARENA</span>
-        </a>
-        <nav className="nav-links" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-          <a href="#about">ABOUT US</a>
-          <a href="#trainers">TRAINERS</a>
-          <a href="#memberships">MEMBERSHIPS</a>
-          <a href="#facility">FACILITY</a>
-          <a href="#events">EVENTS</a>
-          <a href="#contact">CONTACT</a>
-        </nav>
-
-        <button 
-          className="mobile-menu-btn"
-          aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={isMobileMenuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        >
-          {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
-        </button>
-
-        {isMobileMenuOpen && (
-          <motion.div
-            id="mobile-navigation"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            style={{
-              position: 'absolute',
-              top: '100%',
-              left: 0,
-              width: '100%',
-              background: '#171A26',
-              display: 'flex',
-              flexDirection: 'column',
-              padding: '1.5rem 5vw',
-              gap: '1.5rem',
-              borderBottom: '1px solid rgba(255,255,255,0.1)'
-            }}
-          >
-            <a href="#about" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>ABOUT US</a>
-            <a href="#trainers" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>TRAINERS</a>
-            <a href="#memberships" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>MEMBERSHIPS</a>
-            <a href="#facility" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>FACILITY</a>
-            <a href="#events" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>EVENTS</a>
-            <a href="#contact" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'white', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.2rem' }}>CONTACT</a>
-          </motion.div>
-        )}
-      </motion.header>
-
-      {/* Hero Section */}
-      <section id="home" className="section">
-        {/* Full-bleed background media just like cult.fit */}
-        <div className="hero-media-bg" style={{ overflow: 'hidden' }}>
-          <motion.video 
-            ref={videoRef}
-            autoPlay 
-            loop 
-            muted 
-            playsInline 
-            preload="metadata"
-            style={{ 
-              width: '100%', 
-              height: '100%', 
-              objectFit: 'cover', 
-              y: heroY,
-              scale: 1.25,
-              transformOrigin: 'bottom left'
-            }}
-          >
-            <source src={backgroundVideoSrc} type="video/mp4" />
-          </motion.video>
-        </div>
-        <div className="hero-gradient-overlay" />
-
-        <motion.div
-          className="hero-layout"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-          variants={{
-            hidden: { opacity: 0 },
-            visible: { opacity: 1, transition: { staggerChildren: 0.2 } }
-          }}
-        >
-          <motion.div 
-            className="hero-text"
-            variants={{
-              hidden: { opacity: 0, scale: 0.8, y: 50 },
-              visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 1, type: "spring", bounce: 0.5 } }
-            }}
-          >
-            <motion.h1 
-              className="hero-title" 
-              style={{ fontSize: 'clamp(4rem, 10vw, 7rem)', textShadow: '0 4px 20px rgba(0,0,0,0.8)' }}
-              variants={{
-                hidden: { opacity: 0, x: -50 },
-                visible: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 50 } }
-              }}
-            >
-              STRENGTH FOR EVERYBODY.<br/>ANY AGE, ANY STAGE.
-            </motion.h1>
-            <motion.p 
-              className="hero-subtitle" 
-              style={{ margin: '0 auto 2.5rem', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}
-              variants={{
-                hidden: { opacity: 0, x: 50 },
-                visible: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 50 } }
-              }}
-            >
-              Regular exercise boosts your energy levels, helping you tackle daily tasks with more vitality and enthusiasm.
-            </motion.p>
-          <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <motion.a 
-              href="#memberships" 
-              className="btn-primary"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              style={{ boxShadow: '0 10px 30px rgba(255, 50, 120, 0.4)' }}
-            >
-              <span>EXPLORE PLANS</span> <ArrowRight size={20} color="#171A26" />
-            </motion.a>
-
-          </div>
-          </motion.div>
-        </motion.div>
+  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+  useEffect(() => {
+    if (!menu) return
+    const onKey = e => { if (e.key === 'Escape') { setMenu(false); menuButton.current?.focus() } }
+    const onResize = () => { if (window.innerWidth > 900) setMenu(false) }
+    window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize) }
+  }, [menu])
+  return <div className="premium-site">
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <motion.div className="reading-progress" style={{scaleX:progress}} />
+    <header className="arena-header">
+      <a href="#home" className="brand" aria-label="Strength Arena home"><img src="/logo.jpeg" alt="" width="42" height="42" /><span>STRENGTH ARENA<small>SPORTS & FITNESS</small></span></a>
+      <nav className="desktop-navigation" aria-label="Main navigation">{links.map(([id,label])=><a key={id} href={`#${id}`}>{label}</a>)}</nav>
+      <a className="header-contact" href="#contact">Let's talk <ArrowUpRight size={17} /></a>
+      <button ref={menuButton} className="navigation-toggle icon-button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={()=>setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+      {menu && <nav id="mobile-navigation" aria-label="Mobile navigation">{[...links,['events','Community'],['contact','Contact us']].map(([id,label])=><a key={id} href={`#${id}`} onClick={()=>setMenu(false)}>{label}<ArrowUpRight size={18}/></a>)}</nav>}
+    </header>
+    <main id="main-content">
+      <Hero />
+      <div className="discipline-bar" aria-label="Our disciplines"><span>STRENGTH</span><i>✳</i><span>MOVEMENT</span><i>✳</i><span>COMMUNITY</span><i>✳</i><span>PROGRESS</span></div>
+      <section id="about" className="arena-section about-layout">
+        <div><p className="eyebrow">01 / THE ARENA</p><h2>MORE THAN<br />A PLACE TO <em>TRAIN.</em></h2><p className="section-copy">Your ambition deserves room to grow. Discover 25,000 square feet of sports, fitness and wellness in the heart of Davangere.</p><p className="section-copy">From your first workout to your next milestone, our coaches and community help you show up with confidence. Any age. Any stage.</p><a className="text-link" href="#trainers">Meet the people behind your progress <ArrowUpRight size={18}/></a></div>
+        <a href="#facility" className="about-image"><img src="/facility/facility-1.jpg" alt="Training equipment inside Strength Arena" loading="lazy" decoding="async" width="1000" height="750"/><span>YOUR SPACE. YOUR POSSIBILITIES. <ArrowUpRight /></span></a>
       </section>
-
-      {/* About Section */}
-      <section id="about" className="section" style={{ paddingBottom: '4rem', minHeight: 'auto', paddingTop: '4rem' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, type: "spring", bounce: 0.3 }}
-          viewport={{ once: true, amount: 0.4 }}
-        >
-          <h2 className="section-title">ABOUT <span>US</span></h2>
-          <motion.div 
-            className="glass-card" 
-            style={{ maxWidth: '900px' }}
-            whileHover={{ y: -10, boxShadow: "0 20px 40px rgba(0,0,0,0.6)" }}
-          >
-            <p style={{ fontSize: '1.2rem', color: '#e5e7eb', marginBottom: '1.5rem', fontWeight: 'bold' }}>
-              “Strength for Everybody – any age, any stage”
-            </p>
-            <p style={{ fontSize: '1.1rem', color: '#9ca3af', marginBottom: '1.5rem' }}>
-              Karnataka is witnessing a significant transformation in its sports and fitness landscape with the development of several state-of-the-art facilities across the state. These initiatives aim to promote athletic excellence, foster community engagement, and position Karnataka as a premier destination for sports enthusiasts.
-            </p>
-            <p style={{ fontSize: '1.1rem', color: '#9ca3af', marginBottom: '1.5rem' }}>
-              Strength Arena is one of Karnataka’s largest premium sports and fitness facilities, spanning an impressive 25,000 square feet. Located in Davangere, this state-of-the-art fitness destination is designed to provide world-class amenities for a wide range of fitness, sports, and wellness activities. Built with a vision to inspire healthier lifestyles, Strength Arena combines modern infrastructure, advanced equipment, and expert training to deliver an exceptional fitness experience. As one of the most ambitious fitness projects in the region, it stands as a landmark development that is set to redefine the fitness culture in Davangere and across Karnataka.
-            </p>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Founder Section */}
-      <section id="founder" className="section" style={{ paddingBottom: '4rem', paddingTop: '4rem' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true, amount: 0.2 }}
-        >
-          <h2 className="section-title">
-            MEET THE <span>FOUNDER</span>
-          </h2>
-          <div className="glass-card" style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem', alignItems: 'center' }}>
-            <motion.div 
-              style={{ flex: '1 1 300px', borderRadius: '16px', overflow: 'hidden', border: '2px solid #FF3278', boxShadow: '0 10px 30px rgba(255, 50, 120, 0.3)' }}
-              whileHover={{ scale: 1.02 }}
-            >
-              <img src="/ceo.webp" loading="lazy" decoding="async" alt="Surya K Ballari" style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover', maxHeight: '550px' }} />
-            </motion.div>
-            <div style={{ flex: '2 1 400px' }}>
-              <h3 style={{ fontSize: '3rem', color: '#ffffff', marginBottom: '0.2rem', fontFamily: 'Bebas Neue', letterSpacing: '1px' }}>SURYA K BALLARI</h3>
-              <p style={{ fontSize: '1.2rem', color: '#FF3278', fontWeight: 'bold', letterSpacing: '2px', marginBottom: '1.5rem' }}>
-                FOUNDER & CEO
-              </p>
-              <p style={{ fontSize: '1.1rem', color: '#e5e7eb', lineHeight: '1.8' }}>
-                Surya K Ballari is the Founder and CEO of Strength Arena Sports & Fitness and the Founder of Surya Groups. A passionate martial artist with over 10 years of experience in the fitness industry, Surya has dedicated his life to inspiring healthier lifestyles and promoting physical excellence. Strength Arena is not just a business for him—it is the realization of a lifelong dream built with passion, dedication, and a clear vision. 
-                <br /><br />
-                His mission is to transform Davangere into a healthier and fitter community by providing world-class fitness facilities, expert guidance, and a motivating environment where people of all ages can achieve their health and wellness goals. Through his leadership, experience, and unwavering commitment, Surya continues to empower individuals to become stronger, healthier, and more confident versions of themselves.
-              </p>
-            </div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Trainers Section */}
-      <section id="trainers" className="section" style={{ paddingBottom: '4rem', paddingTop: '4rem' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true, amount: 0.01 }}
-        >
-          <h2 className="section-title">
-            OUR <span>TRAINERS</span>
-          </h2>
-          <div className="glass-card" style={{ maxWidth: '900px', marginBottom: '2rem' }}>
-            <p style={{ fontSize: '1.2rem', color: '#ffffff', lineHeight: '1.8' }}>
-              Our elite trainers are the driving force behind your transformation. They bring years of professional experience, unmatched dedication, and personalized attention to every single session. Whether your goal is to build strength, increase flexibility, or improve cardiovascular health, our team will design the perfect roadmap for you. We believe in educating our members, ensuring perfect form, and cultivating a community of relentless improvement.
-              <br /><br />
-              Our programs are tailored to push your limits safely and effectively, ensuring you break plateaus and achieve sustainable results. Join us and experience the difference that expert coaching, unwavering support, and a highly motivating environment can make in your life.
-            </p>
-          </div>
-
-          <div className="coach-grid">
-            {coachPhotos.map((src, index) => (
-              <motion.button type="button"
-                key={src}
-                className="coach-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5, delay: (index % 3) * 0.1 }}
-                whileHover={{ y: -8 }}
-                onClick={() => setLightboxIndex(index)}
-              >
-                <img src={src} alt={`Strength Arena coach ${index + 1}`} loading="lazy" />
-              </motion.button>
-            ))}
-          </div>
-
-          <h2 className="section-title" style={{ marginTop: '4rem' }}>
-            OUR <span>MANAGER</span>
-          </h2>
-          <div className="coach-grid caretaker-grid">
-            {['/manager/manager-1.jpg'].map((src) => (
-              <motion.button type="button"
-                key={src}
-                className="coach-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5 }}
-                whileHover={{ y: -8 }}
-                onClick={() => window.open(src, '_blank')}
-              >
-                <img src={src} alt="Strength Arena manager" loading="lazy" />
-              </motion.button>
-            ))}
-          </div>
-
-          <h2 className="section-title" style={{ marginTop: '4rem' }}>
-            OUR <span>RECEPTIONIST</span>
-          </h2>
-          <div className="coach-grid caretaker-grid">
-            {['/reception/receptionist-1.jpg'].map((src, index) => (
-              <motion.button type="button"
-                key={src}
-                className="coach-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                whileHover={{ y: -8 }}
-                onClick={() => window.open(src, '_blank')}
-              >
-                <img src={src} alt={`Strength Arena receptionist ${index + 1}`} loading="lazy" />
-              </motion.button>
-            ))}
-          </div>
-
-          <h2 className="section-title" style={{ marginTop: '4rem' }}>
-            OUR <span>CARE TAKERS</span>
-          </h2>
-          <div className="coach-grid caretaker-four">
-            {[1, 2, 3, 4].map((n) => `/caretakers/caretaker-${n}.jpg`).map((src, index) => (
-              <motion.button type="button"
-                key={src}
-                className="coach-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                whileHover={{ y: -8 }}
-                onClick={() => window.open(src, '_blank')}
-              >
-                <img src={src} alt={`Strength Arena care taker ${index + 1}`} loading="lazy" />
-              </motion.button>
-            ))}
-          </div>
-
-          <h2 className="section-title" style={{ marginTop: '4rem' }}>
-            OUR <span>SECURITY GUARD</span>
-          </h2>
-          <div className="coach-grid caretaker-grid cropped-grid">
-            {['/security/security-1.jpg'].map((src) => (
-              <motion.button type="button"
-                key={src}
-                className="coach-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5 }}
-                whileHover={{ y: -8 }}
-                onClick={() => window.open(src, '_blank')}
-              >
-                <img src={src} alt="Strength Arena security guard" loading="lazy" />
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-
-        {lightboxIndex !== null && (
-          <motion.div
-            className="lightbox"
-            ref={lightboxRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Coach photo gallery"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            onClick={() => setLightboxIndex(null)}
-          >
-            <button id="lightbox-close" className="lightbox-btn lightbox-close" aria-label="Close" onClick={() => setLightboxIndex(null)}>
-              <X size={28} />
-            </button>
-            <button id="lightbox-prev" className="lightbox-btn lightbox-prev" aria-label="Previous" onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex - 1 + coachPhotos.length) % coachPhotos.length) }}>
-              <ChevronLeft size={36} />
-            </button>
-            <motion.img
-              key={lightboxIndex}
-              src={coachPhotos[lightboxIndex]}
-              alt={`Strength Arena coach ${lightboxIndex + 1}`}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              onClick={(e) => e.stopPropagation()}
-            />
-            <button id="lightbox-next" className="lightbox-btn lightbox-next" aria-label="Next" onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex + 1) % coachPhotos.length) }}>
-              <ChevronRight size={36} />
-            </button>
-          </motion.div>
-        )}
-      </section>
-
-      <Memberships />
-
-      {/* Facility Section */}
-      <section id="facility" className="section" style={{ paddingBottom: '4rem' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true, amount: 0.2 }}
-        >
-          <h2 className="section-title">
-            OUR <span>FACILITY</span>
-          </h2>
-          <div className="gallery-grid">
-            {galleryImages.map((src, index) => (
-              <motion.div 
-                key={index} 
-                className="gallery-item"
-                whileHover={{ scale: 1.05 }}
-              >
-                <img src={src} alt={`Facility ${index + 1}`} loading="lazy" decoding="async" />
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Events Section */}
-      <section id="events" className="section" style={{ paddingBottom: '4rem', paddingTop: '4rem' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true, amount: 0.01 }}
-        >
-          <h2 className="section-title">
-            EVENTS <span>ORGANIZED BY US</span>
-          </h2>
-          <div className="event-grid">
-            {eventPosts.map(({ post, ratio }, index) => (
-              <motion.div
-                key={post}
-                className="event-item"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.5, delay: (index % 3) * 0.1 }}
-              >
-                <div className="event-media" style={{ aspectRatio: ratio }}>
-                  <iframe
-                    src={`https://www.instagram.com/${post}/embed/`}
-                    title={`Strength Arena event ${index + 1}`}
-                    loading="lazy"
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    allowFullScreen
-                    scrolling="no"
-                  />
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="section" style={{ minHeight: 'auto', padding: '6rem 5vw', background: 'rgba(23, 26, 38, 0.95)', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <h2 className="section-title" style={{ marginBottom: '1.5rem' }}>GET IN <span>TOUCH</span></h2>
-          <p style={{ color: '#9ca3af', marginBottom: '3rem', fontSize: '1.2rem' }}>Ready to start your fitness journey? Contact us today.</p>
-          
-          <motion.div 
-            style={{ display: 'flex', gap: '3rem', flexWrap: 'wrap', justifyContent: 'center' }}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={{
-              hidden: { opacity: 0 },
-              visible: { opacity: 1, transition: { staggerChildren: 0.2 } }
-            }}
-          >
-            {/* Call */}
-            <a href="tel:+918884444652" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <motion.div 
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', cursor: 'pointer' }}
-                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { type: "spring" } } }}
-              >
-                <motion.div style={{ background: 'rgba(255, 50, 120, 0.1)', padding: '1rem', borderRadius: '50%' }} whileHover={{ scale: 1.2, rotate: 360, transition: { duration: 0.5 } }}>
-                  <Phone size={32} color="#FF3278" />
-                </motion.div>
-                <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Call Us</p>
-                <p style={{ fontSize: '1rem', color: '#9ca3af' }}>+91 888-444-4652</p>
-              </motion.div>
-            </a>
-
-            {/* WhatsApp */}
-            <a href="https://wa.me/918884444652" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <motion.div 
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', cursor: 'pointer' }}
-                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { type: "spring" } } }}
-              >
-                <motion.div style={{ background: 'rgba(37, 211, 102, 0.1)', padding: '1rem', borderRadius: '50%' }} whileHover={{ scale: 1.2, rotate: 360, transition: { duration: 0.5 } }}>
-                  <MessageCircle size={32} color="#25D366" />
-                </motion.div>
-                <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>WhatsApp</p>
-                <p style={{ fontSize: '1rem', color: '#9ca3af' }}>+91 888-444-4652</p>
-              </motion.div>
-            </a>
-            
-            {/* Email */}
-            <a href="mailto:strengtharena25@gmail.com" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <motion.div 
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', cursor: 'pointer' }}
-                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { type: "spring" } } }}
-              >
-                <motion.div style={{ background: 'rgba(98, 177, 242, 0.1)', padding: '1rem', borderRadius: '50%' }} whileHover={{ scale: 1.2, rotate: -360, transition: { duration: 0.5 } }}>
-                  <Mail size={32} color="#62B1F2" />
-                </motion.div>
-                <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Email</p>
-                <p style={{ fontSize: '1rem', color: '#9ca3af' }}>strengtharena25@gmail.com</p>
-              </motion.div>
-            </a>
-            
-            {/* Location */}
-            <a href="https://maps.app.goo.gl/k1i6pcBQsJG6cjzX6" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <motion.div 
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', cursor: 'pointer' }}
-                variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { type: "spring" } } }}
-              >
-                <motion.div style={{ background: 'rgba(255, 219, 23, 0.1)', padding: '1rem', borderRadius: '50%' }} whileHover={{ scale: 1.2, y: -10, transition: { type: "spring", bounce: 0.7 } }}>
-                  <MapPin size={32} color="#FFDB17" />
-                </motion.div>
-                <p style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>Location</p>
-                <p style={{ fontSize: '1rem', color: '#9ca3af' }}>Davangere, Karnataka</p>
-              </motion.div>
-            </a>
-          </motion.div>
-        </div>
-        
-        {/* Policy Footer */}
-        <div style={{ width: '100%', borderTop: '1px solid rgba(255,255,255,0.1)', marginTop: '4rem', paddingTop: '2rem', display: 'flex', justifyContent: 'center', gap: '2rem', flexWrap: 'wrap' }}>
-          <Link to="/refund-policy" style={{ color: '#9ca3af', textDecoration: 'none', fontSize: '0.9rem' }}>Refund Policy</Link>
-          <Link to="/privacy-policy" style={{ color: '#9ca3af', textDecoration: 'none', fontSize: '0.9rem' }}>Privacy Policy</Link>
-          <Link to="/terms" style={{ color: '#9ca3af', textDecoration: 'none', fontSize: '0.9rem' }}>Terms & Conditions</Link>
-        </div>
-      </section>
-    </div>
-  )
+      <section className="arena-section founder-layout" aria-labelledby="founder-title"><div className="founder-photo"><img src="/ceo.webp" alt="Surya K Ballari, founder of Strength Arena" loading="lazy" decoding="async"/></div><div><p className="eyebrow">A VISION, BUILT WITH PURPOSE</p><h2 id="founder-title">STRONGER<br /><em>TOGETHER.</em></h2><blockquote>“Strength for everybody — any age, any stage.”</blockquote><p className="section-copy">Founded by martial artist Surya K Ballari, Strength Arena brings over a decade of fitness experience to a simple mission: inspiring a healthier, more confident Davangere.</p><p className="founder-name">SURYA K BALLARI<span>FOUNDER & CEO</span></p></div></section>
+      <div className="arena-section membership-wrap"><p className="eyebrow">02 / MAKE YOUR MOVE</p><Memberships /></div>
+      <section id="facility" className="arena-section"><div className="section-heading"><div><p className="eyebrow">03 / ROOM TO GROW</p><h2>STEP <em>INSIDE.</em></h2></div><div className="gallery-controls"><button className="icon-button" aria-label="Previous facilities" onClick={()=>strip.current.scrollBy({left:-strip.current.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><ArrowLeft /></button><button className="icon-button" aria-label="Next facilities" onClick={()=>strip.current.scrollBy({left:strip.current.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><ArrowRight /></button></div></div><p className="section-copy">Explore the space. Select any photo for a closer look.</p><div className="facility-strip" ref={strip}>{facilities.map((photo,i)=><button key={photo.src} className="facility-photo" onClick={()=>setGallery({items:facilities,index:i})}><img src={photo.src} alt={photo.alt} loading="lazy" decoding="async"/><span>THE ARENA / {String(i+1).padStart(2,'0')} <ArrowUpRight size={20}/></span></button>)}</div></section>
+      <section id="trainers" className="arena-section"><p className="eyebrow">04 / PEOPLE WHO MOVE YOU</p><div className="section-heading"><h2>EXPERT COACHING.<br /><em>HUMAN CONNECTION.</em></h2><p className="section-copy">Guidance for your goals. Encouragement for every session. Meet your team.</p></div><div className="team-grid">{coaches.map((photo,i)=><button className="team-photo" key={photo.src} onClick={()=>setGallery({items:coaches,index:i})}><img src={photo.src} alt={photo.alt} loading="lazy" decoding="async"/><span>COACH / {String(i+1).padStart(2,'0')} <ArrowUpRight size={18}/></span></button>)}</div><details className="support-team"><summary>The team behind the arena <span>+</span></summary><p className="section-copy">Our management, reception, care and security team keep your experience running smoothly.</p><div className="team-grid">{support.map((photo,i)=><button className="team-photo" key={photo.src} onClick={()=>setGallery({items:support,index:i})}><img src={photo.src} alt={photo.alt} loading="lazy"/><span>{photo.alt}<ArrowUpRight size={18}/></span></button>)}</div></details></section>
+      <section id="events" className="arena-section community-section"><p className="eyebrow">05 / BE PART OF SOMETHING</p><h2>GOOD ENERGY.<br /><em>GREAT COMPANY.</em></h2><p className="section-copy">The arena goes beyond the workout. Explore moments from our events and community.</p><button className="action-secondary" onClick={()=>setShowEvents(!showEvents)} aria-expanded={showEvents} aria-controls="community-events">{showEvents ? 'Hide community events' : 'Load Instagram events'} <ArrowUpRight size={18}/></button>{showEvents && <div id="community-events" className="community-grid">{events.map((post,i)=><article key={post}><iframe src={`https://www.instagram.com/${post}/embed/`} title={`Strength Arena event ${i+1}`} loading="lazy" allowFullScreen /><a href={`https://www.instagram.com/${post}/`} target="_blank" rel="noopener noreferrer">View event {i+1} on Instagram ↗</a></article>)}</div>}</section>
+      <section className="arena-section faq-section"><div><p className="eyebrow">BEFORE YOU BEGIN</p><h2>A LITTLE<br /><em>CLARITY.</em></h2></div><div className="faq-list">{faqs.map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>
+      <section id="contact" className="arena-section contact-section"><p className="eyebrow">YOUR NEXT CHAPTER STARTS WITH A CONVERSATION</p><h2>LET'S GET<br /><em>STARTED.</em></h2><div className="contact-actions"><a className="action-primary" href="https://wa.me/918884444652?text=Hi%20Strength%20Arena%2C%20I%20would%20like%20to%20arrange%20a%20visit." target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/>Arrange a visit</a><a className="action-secondary" href="tel:+918884444652"><Phone size={18}/>+91 888-444-4652</a><a className="action-secondary" href="https://maps.app.goo.gl/k1i6pcBQsJG6cjzX6" target="_blank" rel="noopener noreferrer"><MapPin size={18}/>Get directions</a></div><a className="contact-email" href="mailto:strengtharena25@gmail.com">strengtharena25@gmail.com ↗</a><p className="location-note">DAVANGERE, KARNATAKA</p></section>
+    </main>
+    <footer className="arena-footer"><div className="footer-top"><a className="brand" href="#home"><img src="/logo.jpeg" alt="" width="38" height="38"/><span>STRENGTH ARENA<small>ANY AGE. ANY STAGE.</small></span></a><a className="text-link" href="#home">Back to top ↑</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} Strength Arena</p><nav aria-label="Policies"><Link to="/refund-policy">Refund policy</Link><Link to="/privacy-policy">Privacy policy</Link><Link to="/terms">Terms</Link></nav><p className="partner-credit">Digital partner <strong>VEBGENIX <ArrowUpRight size={14}/></strong></p></div></footer>
+    <a className="mobile-visit" href="#contact">Plan your visit <ArrowUpRight size={18}/></a>
+    {gallery && <PhotoDialog gallery={gallery} close={()=>setGallery(null)} />}
+  </div>
 }
