@@ -73,6 +73,11 @@ export default function InfernoCheckout() {
         name: 'New Year Inferno',
         description: `${booking.quantity} × ${booking.ticketName}`,
         theme: { color: '#d4a55b' },
+        prefill: {
+          name: booking.customerName || '',
+          email: booking.email || '',
+          contact: booking.mobile || '',
+        },
         handler: (payment) => {
           if (leaving.current) return
           setMessage('Returning to New Year Inferno…')
